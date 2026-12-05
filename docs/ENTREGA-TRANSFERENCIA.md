@@ -63,14 +63,18 @@ Conecta Eletron/
 │   ├── README.md
 │   └── TESTES-MANUAIS.md
 ├── js/
-│   ├── app.js              # interface, navegação e regras dos perfis
+│   ├── admin.js            # painel administrativo
+│   ├── app.js              # acesso, conta e navegação compartilhada
+│   ├── student.js          # painel e atividades do estudante
+│   ├── teacher.js          # painel e atividades do professor
 │   └── storage.js          # dados iniciais e persistência local
 ├── materials/
 │   └── guia_portas_logicas.pdf
 ├── tests/
 │   ├── storage.test.js     # testes automatizados do armazenamento
 │   └── dashboard.test.js   # verificações estáticas dos fluxos do painel
-└── index.html
+├── index.html
+└── README.md
 ```
 
 ## 4. Como executar

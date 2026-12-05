@@ -1,7 +1,10 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const source = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8");
+const projectRoot = path.join(__dirname, "..");
+const index = fs.readFileSync(path.join(projectRoot, "index.html"), "utf8");
+const scripts = Array.from(index.matchAll(/<script src="(js\/[^"]+)"><\/script>/g), match => match[1]);
+const source = scripts.map(script => fs.readFileSync(path.join(projectRoot, script), "utf8")).join("\n");
 const compactSource = source.replace(/\s/g, "");
 const includes = value => compactSource.includes(value.replace(/\s/g, ""));
 const checks = [
