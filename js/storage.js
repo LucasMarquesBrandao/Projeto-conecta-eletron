@@ -2,7 +2,16 @@
 (() => {
   const KEY = "conecta-eletron-v1";
   const SESSION_KEY = "conecta-eletron-session";
+  const defaultAreas = [
+    ["Eletrônica Digital", "Lógica, sistemas numéricos e circuitos digitais."],
+    ["Eletrônica Analógica", "Componentes, sinais e circuitos analógicos."],
+    ["Sistemas Microprocessados", "Microcontroladores e sistemas embarcados."],
+    ["Eletrônica de Potência", "Conversão e controle de energia elétrica."],
+    ["Manutenção", "Diagnóstico e manutenção de equipamentos eletrônicos."]
+  ];
+  const areaKey = name => name.trim().replace(/\s+/g, " ").normalize("NFC").toLocaleLowerCase("pt-BR");
   const seed = {
+    customAreas: [],
     users: [
       {id:"u-admin",name:"Administrador",email:"admin@conectaeletron.com",institution:"Conecta Elétron",password:"admin123",role:"admin"},
       {id:"u-prof",name:"Professora Cíntia",email:"professor@conectaeletron.com",institution:"UCSAL",password:"prof123",role:"teacher"},
@@ -67,6 +76,9 @@
       const data = JSON.parse(saved);
       const valid = data && typeof data === "object" && !Array.isArray(data);
       const recovered = {
+        customAreas: valid && Array.isArray(data.customAreas)
+          ? data.customAreas.filter(area => Array.isArray(area) && typeof area[0] === "string" && area[0].trim() && typeof area[1] === "string")
+          : [],
         users: valid && Array.isArray(data.users) ? data.users.filter(u => u && typeof u.id === "string" && typeof u.email === "string" && ["admin","teacher","student"].includes(u.role)) : structuredClone(seed.users),
         questions: valid && Array.isArray(data.questions) && data.questions.length ? data.questions.filter(q => q && typeof q.id === "string" && typeof q.prompt === "string" && typeof q.area === "string") : structuredClone(seed.questions),
         answers: valid && Array.isArray(data.answers) ? data.answers.filter(a => a && typeof a.id === "string" && typeof a.studentId === "string") : []
@@ -104,6 +116,17 @@
   window.AppStore = {
     all(){ return structuredClone(state); },
     users(){ return structuredClone(state.users); },
+    areas(){ return structuredClone([...defaultAreas, ...(state.customAreas ?? [])]); },
+    addArea(name, description){
+      const cleanName = name.trim().replace(/\s+/g, " ");
+      const cleanDescription = description.trim();
+      if (!cleanName || cleanName.length > 80 || !cleanDescription || cleanDescription.length > 500) return "invalid";
+      if ([...defaultAreas, ...(state.customAreas ?? [])].some(([area]) => areaKey(area) === areaKey(cleanName))) return "duplicate";
+      const next = { ...state, customAreas: [...(state.customAreas ?? []), [cleanName, cleanDescription]] };
+      if (!safePersist(next)) return "storage";
+      state = next;
+      return "saved";
+    },
     questions(){ return structuredClone(state.questions); },
     answers(){ return structuredClone(state.answers); },
     userByEmail(email){ return state.users.find(u=>u.email.toLowerCase()===email.toLowerCase())||null; },

@@ -28,7 +28,7 @@ python -m zipfile -c conectaeletron-discloud.zip discloud.config index.html css 
 ### Estudante
 - Cadastro com nome, e-mail, instituição e senha.
 - Login e acesso ao painel do estudante.
-- Seleção entre as cinco áreas de conteúdo definidas para o protótipo.
+- Seleção entre as cinco áreas iniciais e as áreas cadastradas pelo professor.
 - Introdução à área selecionada antes do início das questões e acesso ao histórico pelo menu superior.
 - Resolução sequencial das questões, sem retornar às questões já enviadas.
 - Correção imediata das questões objetivas.
@@ -39,6 +39,7 @@ python -m zipfile -c conectaeletron-discloud.zip discloud.config index.html css 
 - Indicadores gerais e percentual de conclusão por área, considerando as questões ativas.
 
 ### Professor
+- Cadastro de áreas de conhecimento com nome e descrição para o estudante.
 - Cadastro de questões objetivas e dissertativas por área.
 - Associação de link de estudo ou anexo PDF/DOCX de até 1 MB às questões. O estudante abre links em outra aba e baixa os documentos após um erro. As questões iniciais têm materiais fixos em PDF ou no YouTube.
 - Cadastro de resposta-modelo para questões dissertativas.

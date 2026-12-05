@@ -1,5 +1,5 @@
 const renderStudent = (() => {
-  const { $, areas, esc, field, materialLinks, notify, shell, showError } = ConectaEletron;
+  const { $, esc, field, materialLinks, notify, shell, showError } = ConectaEletron;
 
   function studentAnswers(user) { return AppStore.answers().filter(a => a.studentId === user.id); }
 
@@ -14,7 +14,7 @@ const renderStudent = (() => {
     return { ...summary, rate: graded ? Math.round(100 * summary.correct / graded) + "%" : "—" };
   }
 
-  function studentPerformance(answers) {
+  function studentPerformance(answers, areas) {
     const total = summarizePerformance(answers);
     const cards = [
       ["Aproveitamento geral", total.rate],
@@ -38,19 +38,19 @@ const renderStudent = (() => {
   }
 
   function renderStudent(user) {
+    const areas = AppStore.areas();
     const answers = studentAnswers(user);
-    const cards = areas.map((a, i) => { const qs = AppStore.questions().filter(q => q.area === a[0] && q.active !== false), done = answers.filter(x => x.area === a[0] && qs.some(q => q.id === x.questionId)).length, pct = qs.length ? Math.round(done / qs.length * 100) : 0; return `<button class="area-card" type="button" data-area="${i}"><span>ÁREA 0${i + 1}</span><strong>${a[0]}</strong><span>${a[1]}</span><span class="muted-note">${done} de ${qs.length} questões respondidas · ${pct}%</span><span class="progress-track" role="progressbar" aria-label="Progresso em ${esc(a[0])}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></button>`; }).join("");
+    const cards = areas.map((a, i) => { const qs = AppStore.questions().filter(q => q.area === a[0] && q.active !== false), done = answers.filter(x => x.area === a[0] && qs.some(q => q.id === x.questionId)).length, pct = qs.length ? Math.round(done / qs.length * 100) : 0; return `<button class="area-card" type="button" data-area="${i}"><span>ÁREA ${String(i + 1).padStart(2, "0")}</span><strong>${a[0]}</strong><span>${a[1]}</span><span class="muted-note">${done} de ${qs.length} questões respondidas · ${pct}%</span><span class="progress-track" role="progressbar" aria-label="Progresso em ${esc(a[0])}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></button>`; }).join("");
     const activeQuestions = AppStore.questions().filter(q => q.active !== false).length, completed = answers.length, pending = answers.filter(a => a.status === "pending").length, graded = answers.filter(a => a.status === "graded").length;
     const resultRows = answers.map(a => { const q = AppStore.questions().find(x => x.id === a.questionId); const material = a.status === "graded" && a.correct === false ? materialLinks(q) || esc(q?.material) : ""; return `<tr><td>${esc(a.area)}</td><td>${esc(a.questionPrompt || q?.prompt || "Questão indisponível")}</td><td>${a.status === "pending" ? "Aguardando correção" : a.correct ? "Correta" : "Incorreta"}</td><td>${a.status === "pending" ? "—" : esc(a.teacherFeedback || "Sem comentário do professor")}</td><td>${material || "—"}</td></tr>`; }).join("");
     shell(user, `<div class="welcome"><div><h1>Olá, ${esc(user.name.split(" ")[0])}!</h1><p>A Eletrônica está presente na comunicação, na indústria e em equipamentos do cotidiano. Praticar situações reais ajuda a desenvolver habilidades de diagnóstico e projeto.</p></div></div>
       <div class="grid-cards student-stats"><div class="stat-card"><small>Questões respondidas</small><strong>${completed}</strong></div><div class="stat-card"><small>Questões disponíveis</small><strong>${activeQuestions}</strong></div><div class="stat-card"><small>Aguardando correção</small><strong>${pending}</strong></div><div class="stat-card"><small>Corrigidas</small><strong>${graded}</strong></div></div>
       <div class="notice">Responda às questões em sequência. Depois de enviar uma resposta, não será possível retornar à questão anterior.</div>
       <section class="panel" id="student-areas"><h2>Áreas de conhecimento e progresso</h2><div class="area-grid">${cards}</div></section>
-      <section class="panel" id="student-results">${studentPerformance(answers)}<h3>Histórico de respostas</h3><div class="table-wrap"><table><thead><tr><th>Área</th><th>Questão</th><th>Resultado</th><th>Devolutiva</th><th>Material formativo</th></tr></thead><tbody>${resultRows || '<tr><td colspan="5">Você ainda não respondeu questões.</td></tr>'}</tbody></table></div></section>`);
-    document.querySelectorAll("[data-area]").forEach(b => b.onclick = () => renderAreaIntro(user, Number(b.dataset.area)));
+      <section class="panel" id="student-results">${studentPerformance(answers, areas)}<h3>Histórico de respostas</h3><div class="table-wrap"><table><thead><tr><th>Área</th><th>Questão</th><th>Resultado</th><th>Devolutiva</th><th>Material formativo</th></tr></thead><tbody>${resultRows || '<tr><td colspan="5">Você ainda não respondeu questões.</td></tr>'}</tbody></table></div></section>`);
+    document.querySelectorAll("[data-area]").forEach(b => b.onclick = () => renderAreaIntro(user, areas[Number(b.dataset.area)]));
   }
-  function renderAreaIntro(user, index) {
-    const [area, description] = areas[index];
+  function renderAreaIntro(user, [area, description]) {
     shell(user, `<section class="panel"><h1>${esc(area)}</h1><p>${esc(description)}</p><div class="section-actions"><button class="btn btn-secondary" id="start-questions" type="button">Iniciar questões</button><button class="btn btn-outline" id="areas" type="button">Voltar às áreas</button></div></section>`);
     $("#start-questions").onclick = () => startArea(user, area);
     $("#areas").onclick = () => renderStudent(user);

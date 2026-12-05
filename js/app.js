@@ -2,13 +2,6 @@
 const ConectaEletron = (() => {
   let root = document.getElementById("auth-content"); const toast = document.getElementById("toast");
   const SESSION_KEY = "conecta-eletron-session";
-  const areas = [
-    ["Eletrônica Digital", "Lógica, sistemas numéricos e circuitos digitais."],
-    ["Eletrônica Analógica", "Componentes, sinais e circuitos analógicos."],
-    ["Sistemas Microprocessados", "Microcontroladores e sistemas embarcados."],
-    ["Eletrônica de Potência", "Conversão e controle de energia elétrica."],
-    ["Manutenção", "Diagnóstico e manutenção de equipamentos eletrônicos."]
-  ];
   const labels = { student: "Estudante", teacher: "Professor", admin: "Administrador" };
   const $ = (s, scope = document) => scope.querySelector(s);
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -51,7 +44,7 @@ const ConectaEletron = (() => {
   }
   const destinations = {
     student: [["Áreas", "student-areas"], ["Desempenho", "student-results"]],
-    teacher: [["Painel", "teacher-home"], ["Cadastrar questão", "question-form"], ["Gerenciar questões", "teacher-question-management"], ["Correção", "pending-list"], ["Estudantes", "teacher-students"]],
+    teacher: [["Painel", "teacher-home"], ["Cadastrar área", "teacher-areas"], ["Cadastrar questão", "question-form"], ["Gerenciar questões", "teacher-question-management"], ["Correção", "pending-list"], ["Estudantes", "teacher-students"]],
     admin: [["Painel", "admin-home"], ["Professores", "user-management"], ["Cadastrar professor", "teacher-form"]]
   };
 
@@ -236,7 +229,7 @@ const ConectaEletron = (() => {
   document.addEventListener("DOMContentLoaded", renderDashboard);
 
   return {
-    $, areas, clearError, currentUser, documentTypes, esc, field, labels,
+    $, clearError, currentUser, documentTypes, esc, field, labels,
     materialLinks, notify, passwordToggle, renderDashboard, shell, showError, studyUrl
   };
 })();

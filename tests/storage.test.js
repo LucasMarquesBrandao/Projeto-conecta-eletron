@@ -26,6 +26,19 @@ function test(name, fn) {
 
 const { store, data } = createStore();
 
+test("preserva as áreas iniciais e mantém áreas personalizadas após recarregar dados antigos", () => {
+  const initial = createStore().store.all();
+  delete initial.customAreas;
+  const { store, data } = createStore(JSON.stringify(initial));
+  assert.equal(store.areas().length, 5);
+  assert.equal(store.addArea("  eletrônica   DIGITAL  ", "Duplicada"), "duplicate");
+  assert.equal(store.addArea("Robótica", " "), "invalid");
+  assert.equal(store.addArea("  Robótica  ", "  Sensores e atuadores.  "), "saved");
+  const reopened = createStore(data.get("conecta-eletron-v1")).store;
+  assert.deepEqual(reopened.areas(), [...store.areas().slice(0, 5), ["Robótica", "Sensores e atuadores."]]);
+  assert.equal(reopened.addArea("ROBÓTICA", "Duplicada"), "duplicate");
+});
+
 test("migra links da página de estudo antiga em questões personalizadas", () => {
   const { store, data } = createStore();
   store.addQuestion({

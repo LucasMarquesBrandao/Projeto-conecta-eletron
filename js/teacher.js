@@ -1,5 +1,5 @@
 const renderTeacher = (() => {
-  const { $, areas, clearError, currentUser, esc, field, notify, renderDashboard, shell, showError, studyUrl, documentTypes } = ConectaEletron;
+  const { $, clearError, currentUser, esc, field, notify, renderDashboard, shell, showError, studyUrl, documentTypes } = ConectaEletron;
 
   function documentField(prefix, attachment) {
     return `<div class="field">
@@ -143,10 +143,18 @@ const renderTeacher = (() => {
 
   function renderTeacher(user) {
     const students = AppStore.users().filter(u => u.role === "student"), questions = AppStore.questions(), answers = AppStore.answers();
-    const areaOptions = areas.map(a => '<option value="' + esc(a[0]) + '">' + esc(a[0]) + '</option>').join("");
+    const areaOptions = AppStore.areas().map(([name]) => `<option value="${esc(name)}">${esc(name)}</option>`).join("");
     const pending = answers.filter(a => a.status === "pending").sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
     shell(user, `<div class="welcome"><div><h1 id="teacher-home">Painel do Professor</h1><p>Cadastre questões, acompanhe estudantes e corrija respostas dissertativas.</p></div></div>
       <div class="grid-cards"><div class="stat-card"><small>Estudantes</small><strong>${students.length}</strong></div><div class="stat-card"><small>Questões ativas</small><strong>${questions.filter(q => q.active !== false).length}</strong></div><div class="stat-card"><small>Aguardando correção</small><strong>${pending.length}</strong></div></div>
+      <section class="panel" id="teacher-areas"><h2>Cadastrar área</h2>
+        <form id="area-form">
+          <div class="field"><label for="area-name">Nome da área</label><input id="area-name" maxlength="80" required></div>
+          <div class="field"><label for="area-description">Descrição para o estudante</label><textarea id="area-description" rows="2" maxlength="500" required></textarea></div>
+          <div id="area-error" class="error" role="alert"></div>
+          <button class="btn btn-primary" type="submit" style="width:auto">Salvar área</button>
+        </form>
+      </section>
       <section class="panel"><h2>Cadastrar questão</h2><form id="question-form" novalidate>
         <div class="form-row"><div class="field"><label for="question-area">Área</label><select id="question-area" required><option value="">Selecione</option>${areaOptions}</select></div><div class="field"><label for="question-type">Tipo</label><select id="question-type"><option value="objective">Objetiva</option><option value="written">Dissertativa</option></select></div></div>
         <div class="field"><label for="question-prompt">Enunciado</label><textarea id="question-prompt" rows="3" required></textarea></div>
@@ -159,6 +167,34 @@ const renderTeacher = (() => {
       <section class="panel"><div class="welcome"><h2>Respostas dissertativas pendentes</h2></div><div id="pending-list">${pending.map(a => { const q = questions.find(x => x.id === a.questionId); return `<article class="review-card" ><strong>${esc(a.studentName)} · ${esc(a.area)}</strong><p><small>Enviada em: ${a.createdAt ? new Date(a.createdAt).toLocaleString("pt-BR") : "Data não registrada"}</small></p><p>${esc(a.questionPrompt || q?.prompt || "Questão")}</p><blockquote>${esc(a.response)}</blockquote><details><summary>Consultar resposta esperada</summary><p>${esc(a.questionAnswerModel || q?.answerModel || "Não informada")}</p></details><div class="field"><label for="teacher-feedback-${a.id}">Devolutiva ao estudante (opcional)</label><textarea id="teacher-feedback-${a.id}" rows="2" placeholder="Oriente o estudante sobre a resposta..."></textarea></div><div class="review-actions"><button class="btn btn-secondary" data-grade="${a.id}" data-correct="true" type="button">Marcar correta</button><button class="btn btn-outline" data-grade="${a.id}" data-correct="false" type="button">Marcar incorreta</button></div></article>`; }).join("") || '<p class="empty">Nenhuma resposta aguardando correção.</p>'}</div></section>
       <section class="panel" id="teacher-students"><h2>Estudantes cadastrados</h2><div class="field"><label for="student-search">Buscar estudante por nome ou e-mail</label><input id="student-search" type="search" placeholder="Digite para filtrar"></div><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Instituição</th><th>E-mail</th><th>Desempenho</th></tr></thead><tbody id="student-table-body">${students.map(s => `<tr data-student-row><td>${esc(s.name)}</td><td>${esc(s.institution)}</td><td>${esc(s.email)}</td><td><button class="text-button" type="button" data-student-results="${s.id}">Ver resultados</button></td></tr>`).join("") || '<tr><td colspan="4">Nenhum estudante cadastrado.</td></tr>'}</tbody></table></div></section>
       `);
+    const areaForm = $("#area-form");
+    const areaError = $("#area-error");
+    const questionArea = $("#question-area");
+    areaForm.oninput = () => { areaError.textContent = ""; };
+    areaForm.onsubmit = event => {
+      event.preventDefault();
+      const account = currentUser();
+      if (account?.id !== user.id || account.role !== "teacher") { renderDashboard(); return; }
+
+      const name = $("#area-name").value;
+      const description = $("#area-description").value;
+      const result = AppStore.addArea(name, description);
+      if (result !== "saved") {
+        const errors = {
+          invalid: "Informe o nome e a descrição da área.",
+          duplicate: "Já existe uma área com esse nome.",
+          storage: "Não foi possível salvar a área neste navegador."
+        };
+        areaError.textContent = errors[result];
+        return;
+      }
+      const [savedName] = AppStore.areas().at(-1);
+      questionArea.add(new Option(savedName, savedName, false, !questionArea.value));
+      areaForm.reset();
+      areaError.textContent = "";
+      notify("Área cadastrada.");
+    };
+
     const type = $("#question-type"), objective = $("#objective-fields"), model = $("#model-field");
     function updateType() { const isObj = type.value === "objective"; objective.hidden = !isObj; model.hidden = isObj;[0, 1, 2, 3].forEach(i => $("#option-" + i).required = isObj); $("#question-model").required = !isObj; }
     type.onchange = updateType; updateType(); const form = $("#question-form"); clearError(form);
